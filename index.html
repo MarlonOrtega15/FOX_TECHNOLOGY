@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Fox Technology | Enterprise Edition</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --fox: #FF6B00; --bg: #050505; --card: rgba(20,20,20,0.8); --glass: rgba(255,255,255,0.05); }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg); color: white; overflow-x: hidden; }
+
+        header { 
+            background: rgba(0,0,0,0.9); padding: 20px 8%; display: flex; 
+            justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--glass); position: sticky; top: 0; z-index: 1000; backdrop-filter: blur(10px);
+        }
+        .logo { font-family: 'Orbitron'; color: var(--fox); font-size: 24px; font-weight: 900; letter-spacing: 2px; }
+        .nav-link { color: #888; text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 20px; transition: 0.3s; }
+        .nav-link:hover, .active-link { color: var(--fox); }
+
+        .toast {
+            position: fixed; top: 100px; right: 20px; 
+            padding: 15px 30px; border-radius: 10px;
+            background: #111; border-left: 5px solid var(--fox);
+            color: white; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 3000; display: none; animation: slideIn 0.3s ease forwards;
+        }
+
+        .hero {
+            height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200');
+            background-size: cover; background-position: center; text-align: center;
+        }
+        .hero h1 { font-family: 'Orbitron'; font-size: 3.5rem; color: var(--fox); }
+
+        .container { max-width: 1300px; margin: 0 auto; padding: 40px 5%; }
+        .section { display: none; animation: fadeIn 0.5s ease; }
+        .active { display: block; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .stat-card { background: var(--glass); padding: 20px; border-radius: 15px; border-top: 3px solid var(--fox); text-align: center; }
+        .stat-card h3 { font-size: 12px; color: #888; text-transform: uppercase; }
+        .stat-card p { font-size: 24px; font-weight: 900; color: var(--fox); margin-top: 5px; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 30px; }
+        .card { background: var(--card); border-radius: 20px; border: 1px solid var(--glass); overflow: hidden; position: relative; transition: 0.4s; }
+        .card:hover { transform: translateY(-10px); border-color: var(--fox); }
+        .card-body { padding: 25px; }
+        .fav-btn { position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.5); border: none; color: white; padding: 8px; border-radius: 50%; cursor: pointer; z-index: 10; font-size: 18px; transition: 0.3s; }
+        .fav-btn.is-fav { color: #ff3e3e; background: white; }
+        .price { color: var(--fox); font-size: 1.5rem; font-weight: 900; margin: 15px 0; }
+        .stock-tag { font-size: 10px; color: #555; text-transform: uppercase; margin-bottom: 10px; display: block; }
+
+        .btn-fox { background: var(--fox); color: black; border: none; padding: 15px; border-radius: 10px; font-weight: 900; width: 100%; cursor: pointer; transition: 0.3s; }
+        .btn-fox:hover { transform: scale(1.02); box-shadow: 0 0 20px rgba(255,107,0,0.3); }
+
+        .cart-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; margin-top: 30px; }
+        .cart-item { background: var(--card); padding: 25px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border: 1px solid var(--glass); }
+        .summary-card { background: var(--bg); border: 1.5px solid var(--fox); padding: 40px; border-radius: 30px; position: sticky; top: 120px; }
+
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .modal { background: #0f0f0f; padding: 50px; border: 1.5px solid var(--fox); border-radius: 40px; width: 500px; text-align: center; }
+        
+        input, select { background: white; border: none; padding: 14px; color: black; border-radius: 8px; width: 100%; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+        tr { background: rgba(255,255,255,0.02); }
+        td, th { padding: 15px; text-align: left; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="start-screen" class="overlay">
+        <div class="modal">
+            <h1 style="font-family:'Orbitron'; color:var(--fox); margin-bottom:40px;">FOX TECHNOLOGY</h1>
+            <button class="btn-fox" onclick="entrar()">ACCEDER A LA TIENDA</button>
+            <p onclick="verificarAdmin()" style="margin-top:25px; font-size:11px; color:#444; cursor:pointer;">STAFF ONLY</p>
+        </div>
+    </div>
+
+    <div id="registro-screen" class="overlay" style="display: none;">
+        <div class="modal">
+            <h2 style="font-family:'Orbitron'; color:var(--fox); margin-bottom:30px;">CHECKOUT SEGURO</h2>
+            <input type="text" id="reg-nombre" placeholder="Nombre Completo">
+            <input type="email" id="reg-correo" placeholder="Correo Electrónico">
+            <select id="reg-pago">
+                <option value="Nequi">Nequi / Daviplata</option>
+                <option value="PSE">Transferencia PSE</option>
+                <option value="Tarjeta">Tarjeta de Crédito</option>
+                <option value="pago contra entrega">Pago contra entrega</option>
+            </select>
+            <button class="btn-fox" onclick="procesarCompra()">CONFIRMAR Y PAGAR</button>
+            <p onclick="cerrarRegistro()" style="margin-top:20px; color:#888; cursor:pointer;">Cancelar</p>
+        </div>
+    </div>
+
+    <header>
+        <div class="logo">FOX TECH</div>
+        <nav>
+            <span class="nav-link" onclick="show('tienda')">CATÁLOGO</span>
+            <span class="nav-link" onclick="show('favoritos')">FAVORITOS (<span id="fav-count">0</span>)</span>
+            <span id="nav-bodega" class="nav-link" style="display:none;" onclick="show('admin')">BODEGA</span>
+            <span class="nav-link" onclick="show('carrito')">CARRITO (<span id="cart-count">0</span>)</span>
+        </nav>
+    </header>
+
+    <div class="hero">
+        <h1>FOX TECHNOLOGY</h1>
+        <p>EL FUTURO DISPONIBLE HOY</p>
+    </div>
+
+    <div class="container">
+        <div style="text-align:center; margin-top:-80px; margin-bottom:50px;">
+            <input type="text" id="buscador" placeholder="¿Qué estás buscando hoy?" onkeyup="buscar()" style="width:600px; padding:20px; border-radius:50px; background:#0a0a0a; border:1px solid var(--fox); color:white; margin-bottom:20px; text-align:center;">
+            <div id="categorias-filtros" style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;"></div>
+        </div>
+
+        <section id="tienda" class="section active"><div id="grid-productos" class="grid"></div></section>
+
+        <section id="favoritos" class="section">
+            <h2 style="font-family:'Orbitron'; margin-bottom:30px;">MIS FAVORITOS</h2>
+            <div id="grid-favoritos" class="grid"></div>
+        </section>
+
+        <section id="admin" class="section">
+            <div class="stats-grid">
+                <div class="stat-card"><h3>Ventas Totales</h3><p id="stat-ventas">$0</p></div>
+                <div class="stat-card"><h3>Pedidos Realizados</h3><p id="stat-pedidos">0</p></div>
+                <div class="stat-card"><h3>Items en Stock</h3><p id="stat-items">0</p></div>
+            </div>
+
+            <div style="background:#111; padding:30px; border-radius:20px; border:1px solid var(--glass); margin-bottom:40px;">
+                <h4 style="color:var(--fox); font-size:12px; margin-bottom:20px;">+ AGREGAR PRODUCTO</h4>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:15px;">
+                    <input type="text" id="add-nombre" placeholder="Nombre">
+                    <input type="number" id="add-precio" placeholder="Precio">
+                    <input type="number" id="add-stock" placeholder="Stock">
+                    <input type="text" id="add-cat" placeholder="Categoría">
+                    <input type="text" id="add-img" placeholder="URL Imagen" style="grid-column: span 2;">
+                </div>
+                <button class="btn-fox" style="width:200px; margin-top:10px;" onclick="agregarProducto()">GUARDAR</button>
+            </div>
+
+            <table>
+                <thead><tr><th>Producto</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr></thead>
+                <tbody id="tabla-admin"></tbody>
+            </table>
+
+            <h3 style="font-family:'Orbitron'; margin:40px 0 20px 0; font-size:18px;">HISTORIAL DE VENTAS</h3>
+            <table>
+                <thead><tr><th>Fecha</th><th>Cliente</th><th>Total</th></tr></thead>
+                <tbody id="tabla-ventas"></tbody>
+            </table>
+        </section>
+
+        <section id="carrito" class="section">
+            <h2 style="font-family:'Orbitron'; margin-bottom:30px;">TU ORDEN</h2>
+            <div class="cart-layout">
+                <div id="lista-carrito"></div>
+                <div class="summary-card">
+                    <h3 style="font-family:'Orbitron'; font-size:14px; color:var(--fox); border-bottom:1px solid var(--glass); padding-bottom:15px; margin-bottom:20px;">RESUMEN DE CUENTA</h3>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:#888;"><span>Subtotal</span><span id="sub-txt">$0</span></div>
+                    <div style="display:flex; justify-content:space-between; font-size:24px; font-weight:900; border-top:1px solid var(--glass); padding-top:20px;">
+                        <span>TOTAL</span><span id="total-txt" style="color:var(--fox);">$0</span>
+                    </div>
+                    <button class="btn-fox" style="margin-top:30px;" onclick="abrirRegistro()">IR AL PAGO</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let productos = [];
+        let carrito = [];
+        let favoritos = JSON.parse(localStorage.getItem('fox_favs')) || [];
+        let ventas = JSON.parse(localStorage.getItem('fox_ventas')) || [];
+
+        function notify(msg, color="#FF6B00") {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.borderLeftColor = color; t.style.display = 'block';
+            setTimeout(() => t.style.display='none', 3000);
+        }
+
+        function entrar() { document.getElementById('start-screen').style.display='none'; cargar(); }
+        
+        function verificarAdmin() {
+            if(prompt("Contraseña de Staff:") === "admin123") {
+                document.getElementById('nav-bodega').style.display='inline';
+                entrar();
+                show('admin');
+            }
+        }
+
+        async function cargar() {
+            try {
+                const res = await fetch('http://localhost:3000/api/productos');
+                productos = await res.json();
+                renderAll();
+            } catch(e) { notify("Error de conexión", "red"); }
+        }
+
+        function renderAll() {
+            renderTienda();
+            renderAdmin();
+            renderFavs();
+            renderStats();
+            renderVentas();
+            generarBotonesCategorias();
+            document.getElementById('fav-count').innerText = favoritos.length;
+        }
+
+        function renderTienda(lista = productos) {
+            const grid = document.getElementById('grid-productos');
+            grid.innerHTML = lista.map(p => {
+                const isFav = favoritos.includes(p.id) ? 'is-fav' : '';
+                return `
+                <div class="card">
+                    <button class="fav-btn ${isFav}" onclick="toggleFav(${p.id})">❤</button>
+                    <img src="${p.imagen_url}" style="width:100%; height:200px; object-fit:cover;">
+                    <div class="card-body">
+                        <h4>${p.nombre}</h4>
+                        <p class="price">$${Number(p.precio).toLocaleString()}</p>
+                        <span class="stock-tag">Stock: ${p.stock} | ${p.categoria}</span>
+                        <button class="btn-fox" onclick="addCart(${p.id})">AGREGAR</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function toggleFav(id) {
+            if(favoritos.includes(id)) favoritos = favoritos.filter(f => f !== id);
+            else favoritos.push(id);
+            localStorage.setItem('fox_favs', JSON.stringify(favoritos));
+            renderAll();
+        }
+
+        function renderFavs() {
+            const listaFavs = productos.filter(p => favoritos.includes(p.id));
+            const grid = document.getElementById('grid-favoritos');
+            grid.innerHTML = listaFavs.length ? '' : '<p style="color:#444">No tienes favoritos aún.</p>';
+            listaFavs.forEach(p => {
+                grid.innerHTML += `<div class="card"><button class="fav-btn is-fav" onclick="toggleFav(${p.id})">❤</button><img src="${p.imagen_url}" style="width:100%; height:200px; object-fit:cover;"><div class="card-body"><h4>${p.nombre}</h4><p class="price">$${Number(p.precio).toLocaleString()}</p><button class="btn-fox" onclick="addCart(${p.id})">AGREGAR</button></div></div>`;
+            });
+        }
+
+        function renderStats() {
+            const totalVentas = ventas.reduce((a, b) => a + b.total, 0);
+            document.getElementById('stat-ventas').innerText = `$${totalVentas.toLocaleString()}`;
+            document.getElementById('stat-pedidos').innerText = ventas.length;
+            document.getElementById('stat-items').innerText = productos.reduce((a, b) => a + Number(b.stock), 0);
+        }
+
+        function addCart(id) {
+            const p = productos.find(x => x.id === id);
+            const enCar = carrito.filter(x => x.id === id).length;
+            if(enCar >= p.stock) return notify("⚠️ Stock agotado", "yellow");
+            carrito.push(p);
+            document.getElementById('cart-count').innerText = carrito.length;
+            actualizarCartUI();
+            notify(`+ ${p.nombre}`);
+        }
+
+        function actualizarCartUI() {
+            const list = document.getElementById('lista-carrito');
+            let tot = 0;
+            list.innerHTML = carrito.map((i, idx) => {
+                tot += Number(i.precio);
+                return `<div class="cart-item">
+                    <div><h4 style="font-size:16px;">${i.nombre}</h4><p style="color:var(--fox); font-weight:700;">$${Number(i.precio).toLocaleString()}</p></div>
+                    <button onclick="quitar(${idx})" style="background:none; border:none; color:#444; cursor:pointer; font-size:12px;">Quitar</button>
+                </div>`;
+            }).join('');
+            document.getElementById('sub-txt').innerText = `$${tot.toLocaleString()}`;
+            document.getElementById('total-txt').innerText = `$${tot.toLocaleString()}`;
+        }
+
+        function quitar(idx) { carrito.splice(idx, 1); document.getElementById('cart-count').innerText = carrito.length; actualizarCartUI(); }
+
+        function procesarCompra() {
+            const nom = document.getElementById('reg-nombre').value;
+            const correo = document.getElementById('reg-correo').value;
+            if(!nom || !correo) return notify("Completa todos los campos", "red");
+            
+            const total = carrito.reduce((a,b) => a + Number(b.precio), 0);
+            const fecha = new Date().toLocaleString();
+            
+            // Agrupar items para la factura
+            const resumenItems = carrito.reduce((acc, item) => {
+                acc[item.nombre] = (acc[item.nombre] || 0) + 1;
+                return acc;
+            }, {});
+
+            // Generar Factura Electrónica PDF
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Estilo de encabezado
+            doc.setFillColor(255, 107, 0);
+            doc.rect(0, 0, 210, 40, 'F');
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(22);
+            doc.setTextColor(255, 255, 255);
+            doc.text("FOX TECHNOLOGY", 105, 20, { align: "center" });
+            doc.setFontSize(10);
+            doc.text("FACTURA ELECTRÓNICA DE VENTA", 105, 30, { align: "center" });
+
+            // Información del cliente y factura
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(11);
+            doc.text(`N° Factura: FOX-${Math.floor(Math.random()*100000)}`, 150, 50);
+            doc.text(`Fecha: ${fecha}`, 150, 55);
+            
+            doc.setFont("helvetica", "bold");
+            doc.text("CLIENTE:", 20, 50);
+            doc.setFont("helvetica", "normal");
+            doc.text(`${nom}`, 20, 55);
+            doc.text(`${correo}`, 20, 60);
+
+            // Tabla de productos
+            const tableRows = [];
+            Object.keys(resumenItems).forEach(nombre => {
+                const precioUnitario = productos.find(p => p.nombre === nombre).precio;
+                const cant = resumenItems[nombre];
+                const sub = precioUnitario * cant;
+                tableRows.push([nombre, cant, `$${Number(precioUnitario).toLocaleString()}`, `$${sub.toLocaleString()}`]);
+            });
+
+            doc.autoTable({
+                startY: 70,
+                head: [['Producto', 'Cant.', 'Precio Unit.', 'Subtotal']],
+                body: tableRows,
+                headStyles: { fillColor: [255, 107, 0] },
+                alternateRowStyles: { fillColor: [245, 245, 245] }
+            });
+
+            const finalY = doc.lastAutoTable.finalY + 10;
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(14);
+            doc.text(`TOTAL A PAGAR: $${total.toLocaleString()}`, 130, finalY);
+
+            doc.save(`Factura_FOX_${nom}.pdf`);
+
+            // Guardar venta
+            ventas.push({ cliente: nom, total, fecha });
+            localStorage.setItem('fox_ventas', JSON.stringify(ventas));
+
+            carrito = []; document.getElementById('cart-count').innerText='0';
+            cerrarRegistro(); show('tienda'); renderAll();
+            notify("🎉 ¡Factura generada!", "#00ff88");
+        }
+
+        function renderAdmin() {
+            const tabla = document.getElementById('tabla-admin');
+            tabla.innerHTML = productos.map(p => `
+                <tr><td>${p.nombre}</td>
+                <td><input type="number" id="pre-${p.id}" value="${p.precio}" style="width:120px;"></td>
+                <td><input type="number" id="sto-${p.id}" value="${p.stock}" style="width:80px;"></td>
+                <td>
+                    <button class="btn-fox" style="padding:5px 10px; width:auto; margin-right:5px;" onclick="actualizar(${p.id})">OK</button>
+                    <button onclick="eliminarProducto(${p.id})" style="background:none; border:none; color:red; cursor:pointer; font-size:12px;">Eliminar</button>
+                </td></tr>`).join('');
+        }
+
+        async function actualizar(id) {
+            const precio = document.getElementById(`pre-${id}`).value;
+            const stock = document.getElementById(`sto-${id}`).value;
+            await fetch(`http://localhost:3000/api/productos/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({precio, stock}) });
+            cargar(); notify("Sincronizado");
+        }
+
+        async function eliminarProducto(id) {
+            if(confirm("¿Seguro que quieres eliminar este producto?")) {
+                await fetch(`http://localhost:3000/api/productos/${id}`, { method: 'DELETE' });
+                cargar(); notify("Producto eliminado", "red");
+            }
+        }
+
+        async function agregarProducto() {
+            const p = {
+                nombre: document.getElementById('add-nombre').value,
+                precio: document.getElementById('add-precio').value,
+                stock: document.getElementById('add-stock').value,
+                categoria: document.getElementById('add-cat').value,
+                imagen_url: document.getElementById('add-img').value
+            };
+            await fetch('http://localhost:3000/api/productos', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(p) });
+            cargar(); notify("Producto Creado");
+        }
+
+        function renderVentas() {
+            const t = document.getElementById('tabla-ventas');
+            t.innerHTML = ventas.map(v => `<tr><td>${v.fecha}</td><td>${v.cliente}</td><td style="color:var(--fox)">$${v.total.toLocaleString()}</td></tr>`).reverse().join('');
+        }
+
+        function generarBotonesCategorias() {
+            const contenedor = document.getElementById('categorias-filtros');
+            const categorias = [...new Set(productos.map(p => p.categoria))].filter(c => c);
+            contenedor.innerHTML = `<button onclick="renderTienda()" style="padding:8px 20px; border-radius:30px; background:white; color:black; border:none; cursor:pointer; font-weight:bold; font-size:11px;">TODOS</button>`;
+            categorias.forEach(c => {
+                contenedor.innerHTML += `<button onclick="filtrarCat('${c}')" style="padding:8px 20px; border-radius:30px; background:var(--glass); color:white; border:none; cursor:pointer; font-weight:bold; font-size:11px; text-transform:uppercase;">${c}</button>`;
+            });
+        }
+
+        function filtrarCat(c) { renderTienda(productos.filter(p => p.categoria === c)); }
+        function buscar() {
+            const t = document.getElementById('buscador').value.toLowerCase();
+            renderTienda(productos.filter(p => p.nombre.toLowerCase().includes(t)));
+        }
+        function show(id) { document.querySelectorAll('.section').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+        function abrirRegistro() { if(carrito.length) document.getElementById('registro-screen').style.display='flex'; }
+        function cerrarRegistro() { document.getElementById('registro-screen').style.display='none'; }
+    </script>
+</body>
+</html>
